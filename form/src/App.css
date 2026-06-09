@@ -1,0 +1,659 @@
+/* ============================================
+   ADVANCED CSS ARCHITECTURE (Updated for actual markup)
+   - Design tokens (CSS Custom Properties)
+   - Logical properties (RTL-friendly)
+   - CSS Nesting (modern spec)
+   - Container queries
+   - Performance optimizations
+   - Accessibility enhancements
+   ============================================ */
+
+/* ---------- LAYER ORGANIZATION ---------- */
+@layer reset, tokens, base, components, utilities;
+
+/* ---------- RESET LAYER ---------- */
+@layer reset {
+  *,
+  *::before,
+  *::after {
+    box-sizing: border-box;
+    margin: 0;
+    padding: 0;
+  }
+
+  body {
+    line-height: 1.6;
+    -webkit-font-smoothing: antialiased;
+    -moz-osx-font-smoothing: grayscale;
+    text-rendering: optimizeLegibility;
+  }
+
+  img,
+  picture,
+  video,
+  canvas,
+  svg {
+    display: block;
+    max-width: 100%;
+  }
+
+  input,
+  button,
+  textarea,
+  select {
+    font: inherit;
+    letter-spacing: inherit;
+    word-spacing: inherit;
+  }
+
+  button {
+    background: none;
+    border: none;
+    cursor: pointer;
+  }
+
+  h1,
+  h2,
+  h3,
+  h4 {
+    text-wrap: balance;
+  }
+
+  html {
+    scroll-behavior: smooth;
+  }
+
+  @media (prefers-reduced-motion: reduce) {
+    html {
+      scroll-behavior: auto;
+    }
+  }
+}
+
+/* ---------- DESIGN TOKENS LAYER ---------- */
+@layer tokens {
+  :root {
+    /* Color system - Light theme */
+    --color-brand-primary: #2a9d8f;
+    --color-brand-primary-dark: #1d7870;
+    --color-accent: #e76f51;
+    --color-accent-muted: #e9c46a;
+    --color-text-dark: #14213d;
+    --color-text-body: #1f2937;
+    --color-text-soft: #4b5563;
+    --color-text-muted: #64748b;
+    --color-border-light: #e5eaf0;
+    --color-border-medium: #d6dee8;
+    --color-surface: rgba(255, 255, 255, 0.86);
+    --color-surface-solid: #ffffff;
+    --color-surface-offwhite: #f9fbfd;
+    --color-success-bg: #ecfdf5;
+    --color-success-text: #047857;
+    --color-warning-bg: #fff4df;
+    --color-warning-text: #b45309;
+    --color-danger-bg: #fee2e2;
+    --color-danger-text: #991b1b;
+    --color-empty-border: #cbd5e1;
+    --color-empty-bg: #f8fafc;
+
+    /* Gradients */
+    --gradient-btn: linear-gradient(135deg, var(--color-brand-primary), var(--color-brand-primary-dark));
+    --gradient-body: radial-gradient(circle at top left, rgba(255, 184, 107, 0.28), transparent 34%),
+                     linear-gradient(135deg, #f7fbff 0%, #eef4f8 48%, #fff7ef 100%);
+    --gradient-card: linear-gradient(180deg, var(--color-surface-solid) 0%, var(--color-surface-offwhite) 100%);
+
+    /* Shadows */
+    --shadow-sm: 0 1px 2px rgba(0, 0, 0, 0.04);
+    --shadow-md: 0 20px 45px rgba(20, 33, 61, 0.12);
+    --shadow-lg: 0 16px 30px rgba(20, 33, 61, 0.1);
+    --shadow-focus: 0 0 0 4px rgba(42, 157, 143, 0.14);
+    --shadow-hover: 0 12px 24px rgba(42, 157, 143, 0.25);
+
+    /* Typography */
+    --font-family-base: Inter, system-ui, -apple-system, BlinkMacSystemFont, "Segoe UI", sans-serif;
+    --font-size-xs: 0.78rem;
+    --font-size-sm: 0.92rem;
+    --font-size-md: 1rem;
+    --font-size-lg: 1.12rem;
+    --font-size-xl: 1.45rem;
+    --font-size-2xl: clamp(2rem, 4vw, 3.2rem);
+    --font-weight-normal: 400;
+    --font-weight-bold: 700;
+    --font-weight-extrabold: 800;
+
+    /* Spacing */
+    --space-xs: 6px;
+    --space-sm: 8px;
+    --space-md: 12px;
+    --space-lg: 14px;
+    --space-xl: 18px;
+    --space-2xl: 20px;
+    --space-3xl: 22px;
+    --space-4xl: 28px;
+    --space-5xl: 42px;
+
+    /* Border radius */
+    --radius-sm: 8px;
+    --radius-full: 999px;
+
+    /* Transitions */
+    --transition-fast: 0.2s ease;
+    --transition-smooth: 0.2s cubic-bezier(0.4, 0, 0.2, 1);
+
+    /* Layout */
+    --container-max-width: 1120px;
+    --container-padding: 32px;
+    --container-padding-mobile: 20px;
+  }
+
+  @media (prefers-reduced-motion: reduce) {
+    :root {
+      --transition-fast: 0.01s ease;
+      --transition-smooth: 0.01s ease;
+    }
+  }
+}
+
+/* ---------- BASE LAYER ---------- */
+@layer base {
+  body {
+    min-height: 100vh;
+    background: var(--gradient-body);
+    color: var(--color-text-body);
+    font-family: var(--font-family-base);
+    font-weight: var(--font-weight-normal);
+    margin: 0;
+  }
+
+  :focus-visible {
+    outline: 2px solid var(--color-brand-primary);
+    outline-offset: 2px;
+    border-radius: var(--radius-sm);
+  }
+
+  :target {
+    scroll-margin-top: 2rem;
+  }
+
+  input, textarea {
+    accent-color: var(--color-brand-primary);
+  }
+}
+
+/* ---------- COMPONENTS LAYER ---------- */
+@layer components {
+  .container {
+    --container-width: min(var(--container-max-width), calc(100% - var(--container-padding)));
+    width: var(--container-width);
+    margin-inline: auto;
+    padding-block: var(--space-5xl);
+    container-name: container;
+    container-type: inline-size;
+  }
+
+  .container > h1 {
+    margin-block: 0 var(--space-4xl);
+    color: var(--color-text-dark);
+    font-size: var(--font-size-2xl);
+    font-weight: var(--font-weight-extrabold);
+    text-align: center;
+    letter-spacing: -0.01em;
+  }
+
+  .form-container,
+  .product-section {
+    background: var(--color-surface);
+    backdrop-filter: blur(14px);
+    border: 1px solid rgba(31, 41, 55, 0.08);
+    border-radius: var(--radius-sm);
+    box-shadow: var(--shadow-md);
+  }
+
+  @supports not (backdrop-filter: blur(14px)) {
+    .form-container,
+    .product-section {
+      background: rgba(255, 255, 255, 0.96);
+    }
+  }
+
+  .form-container {
+    max-width: 640px;
+    margin-inline: auto;
+    margin-block-end: var(--space-4xl);
+    padding: var(--space-4xl);
+  }
+
+  .section-heading {
+    margin-block-end: var(--space-3xl);
+  }
+
+  .section-kicker {
+    display: block;
+    margin-block-end: var(--space-xs);
+    color: var(--color-accent);
+    font-size: var(--font-size-xs);
+    font-weight: var(--font-weight-extrabold);
+    letter-spacing: 0.12em;
+    text-transform: uppercase;
+  }
+
+  .section-heading h2,
+  .product-section h2 {
+    margin-block-end: 0;
+    color: var(--color-text-dark);
+    font-size: var(--font-size-xl);
+  }
+
+  .form-group {
+    margin-block-end: var(--space-xl);
+  }
+
+  .form-group label {
+    display: block;
+    margin-block-end: var(--space-sm);
+    color: var(--color-text-soft);
+    font-size: var(--font-size-sm);
+    font-weight: var(--font-weight-bold);
+  }
+
+  input,
+  textarea {
+    width: 100%;
+    padding: 13px var(--space-lg);
+    background: #fbfdff;
+    border: 1px solid var(--color-border-medium);
+    border-radius: var(--radius-sm);
+    color: #111827;
+    outline: none;
+    transition: border-color var(--transition-fast), box-shadow var(--transition-fast);
+  }
+
+  input:focus,
+  textarea:focus {
+    border-color: var(--color-brand-primary);
+    box-shadow: var(--shadow-focus);
+  }
+
+  textarea {
+    resize: vertical;
+  }
+
+  /* Primary button (form submit) */
+  button[type="submit"] {
+    width: 100%;
+    padding: var(--space-lg) var(--space-2xl);
+    background: var(--gradient-btn);
+    border-radius: var(--radius-sm);
+    color: var(--color-surface-solid);
+    font-weight: var(--font-weight-extrabold);
+    transition: box-shadow var(--transition-smooth), transform var(--transition-smooth);
+    will-change: transform;
+  }
+
+  button[type="submit"]:hover {
+    box-shadow: var(--shadow-hover);
+    transform: translateY(-1px);
+  }
+
+  button[type="submit"]:active {
+    transform: translateY(0);
+  }
+
+  .message {
+    margin-block-start: var(--space-md);
+    padding: var(--space-md) var(--space-lg);
+    background: var(--color-success-bg);
+    border-radius: var(--radius-sm);
+    color: var(--color-success-text);
+    font-weight: var(--font-weight-bold);
+    text-align: center;
+  }
+
+  .product-section {
+    padding: var(--space-4xl);
+    container-type: inline-size;
+  }
+
+  .empty {
+    margin: 0;
+    padding: var(--space-4xl);
+    background: var(--color-empty-bg);
+    border: 1px dashed var(--color-empty-border);
+    border-radius: var(--radius-sm);
+    color: var(--color-text-muted);
+    text-align: center;
+  }
+
+  /* Product grid */
+  .product-grid {
+    display: grid;
+    grid-template-columns: repeat(auto-fit, minmax(240px, 1fr));
+    gap: var(--space-xl);
+  }
+
+  /* Card style for each product div (no extra class needed) */
+  .product-grid > div {
+    position: relative;
+    background: var(--gradient-card);
+    border: 1px solid var(--color-border-light);
+    border-radius: var(--radius-sm);
+    padding: var(--space-2xl);
+    transition: border-color var(--transition-fast), box-shadow var(--transition-smooth), transform var(--transition-smooth);
+    will-change: transform;
+    display: flex;
+    flex-direction: column;
+  }
+
+  /* Decorative accent line */
+  .product-grid > div::before {
+    content: "";
+    display: block;
+    width: 44px;
+    height: 4px;
+    margin-block-end: var(--space-xl);
+    background: var(--color-accent-muted);
+    border-radius: var(--radius-full);
+  }
+
+  .product-grid > div:hover {
+    border-color: rgba(42, 157, 143, 0.34);
+    box-shadow: var(--shadow-lg);
+    transform: translateY(-3px);
+  }
+
+  .product-grid h3 {
+    margin-block-end: 10px;
+    color: var(--color-text-dark);
+    font-size: var(--font-size-lg);
+    font-weight: var(--font-weight-bold);
+  }
+
+  /* Price styling (badge look) */
+  .product-grid p:first-of-type {
+    display: inline-flex;
+    align-items: center;
+    align-self: flex-start;
+    margin-block: 0 var(--space-lg);
+    padding: 5px var(--space-md);
+    background: var(--color-warning-bg);
+    border-radius: var(--radius-full);
+    color: var(--color-warning-text);
+    font-size: var(--font-size-sm);
+    font-weight: var(--font-weight-extrabold);
+  }
+
+  /* Description text */
+  .product-grid p:last-of-type {
+    margin-block-end: var(--space-xl);
+    color: #5b6472;
+    line-height: 1.5;
+    flex: 1;
+  }
+
+  /* Delete button inside product card */
+  .product-grid button {
+    width: auto;
+    align-self: flex-start;
+    margin-block-start: auto;
+    padding: 6px 16px;
+    background: var(--color-danger-bg);
+    color: var(--color-danger-text);
+    font-weight: var(--font-weight-bold);
+    font-size: 0.85rem;
+    border-radius: var(--radius-full);
+    transition: all var(--transition-fast);
+  }
+
+  .product-grid button:hover {
+    background: #fecaca;
+    transform: translateY(-1px);
+    box-shadow: 0 4px 8px rgba(0, 0, 0, 0.05);
+  }
+
+  .product-grid button:active {
+    transform: translateY(0);
+  }
+}
+
+/* ---------- UTILITIES & RESPONSIVE LAYER ---------- */
+@layer utilities {
+  @container container (max-width: 640px) {
+    .container {
+      padding-block: 24px;
+    }
+
+    .form-container,
+    .product-section {
+      padding: var(--space-2xl);
+    }
+  }
+
+  @container (max-width: 480px) {
+    .product-grid {
+      grid-template-columns: 1fr;
+      gap: var(--space-md);
+    }
+  }
+
+  @media (max-width: 640px) {
+    .container {
+      --container-padding: var(--container-padding-mobile);
+    }
+
+    .form-container,
+    .product-section {
+      padding: var(--space-2xl);
+    }
+  }
+
+  @media (prefers-reduced-motion: reduce) {
+    *,
+    *::before,
+    *::after {
+      animation-duration: 0.01ms !important;
+      animation-iteration-count: 1 !important;
+      transition-duration: 0.01ms !important;
+      scroll-behavior: auto !important;
+    }
+
+    .product-grid > div:hover,
+    button[type="submit"]:hover,
+    .product-grid button:hover {
+      transform: none !important;
+      box-shadow: var(--shadow-md) !important;
+    }
+  }
+}
+/* ==========================
+   EDIT & DELETE BUTTONS
+   ========================== */
+
+   .action-buttons {
+    display: flex;
+    gap: 10px;
+    margin-top: auto;
+  }
+  
+  .edit-btn {
+    background: #dbeafe !important;
+    color: #1d4ed8 !important;
+    border: 1px solid #93c5fd !important;
+  }
+  
+  .edit-btn:hover {
+    background: #bfdbfe !important;
+    color: #1e40af !important;
+  }
+  
+  .delete-btn {
+    background: #fee2e2 !important;
+    color: #991b1b !important;
+    border: 1px solid #fca5a5 !important;
+  }
+  
+  .delete-btn:hover {
+    background: #fecaca !important;
+  }
+  
+  /* ==========================
+     CANCEL BUTTON
+     ========================== */
+  
+  .cancel-btn {
+    width: 100%;
+    margin-top: 12px;
+    padding: 14px;
+    border-radius: 8px;
+    background: #e5e7eb;
+    color: #374151;
+    font-weight: 700;
+    transition: 0.2s ease;
+  }
+  
+  .cancel-btn:hover {
+    background: #d1d5db;
+  }
+  
+  /* ==========================
+     UPDATE MODE HEADING
+     ========================== */
+  
+  .form-container.update-mode {
+    border: 2px solid #3b82f6;
+  }
+  
+  .form-container.update-mode h2 {
+    color: #2563eb;
+  }
+  
+  /* ==========================
+     PRODUCT CARD BUTTON AREA
+     ========================== */
+  
+  .product-grid > div .action-buttons button {
+    width: auto;
+    padding: 8px 16px;
+    border-radius: 999px;
+    cursor: pointer;
+  }
+
+  /* ProductList.css */
+
+.product-section {
+  max-width: 1200px;
+  margin: 2rem auto;
+  padding: 0 1rem;
+  font-family: system-ui, -apple-system, 'Segoe UI', Roboto, sans-serif;
+}
+
+.product-section h2 {
+  font-size: 2rem;
+  color: #1e293b;
+  border-bottom: 3px solid #3b82f6;
+  display: inline-block;
+  padding-bottom: 0.5rem;
+  margin-bottom: 2rem;
+}
+
+/* Grid layout for products */
+.product-section > div {
+  display: grid;
+  grid-template-columns: repeat(auto-fill, minmax(280px, 1fr));
+  gap: 1.8rem;
+}
+
+/* Individual product card */
+.product-section > div > div {
+  background: #ffffff;
+  border-radius: 1rem;
+  box-shadow: 0 10px 15px -3px rgba(0, 0, 0, 0.1), 0 4px 6px -2px rgba(0, 0, 0, 0.05);
+  padding: 1.2rem;
+  transition: transform 0.2s ease, box-shadow 0.2s ease;
+  display: flex;
+  flex-direction: column;
+}
+
+.product-section > div > div:hover {
+  transform: translateY(-5px);
+  box-shadow: 0 20px 25px -5px rgba(0, 0, 0, 0.1), 0 10px 10px -5px rgba(0, 0, 0, 0.04);
+}
+
+/* Product name */
+.product-section h3 {
+  font-size: 1.4rem;
+  margin: 0 0 0.5rem 0;
+  color: #0f172a;
+  font-weight: 600;
+}
+
+/* Price */
+.product-section p:first-of-type {
+  font-size: 1.5rem;
+  font-weight: bold;
+  color: #10b981;
+  margin: 0.5rem 0;
+}
+
+/* Description */
+.product-section p:last-of-type {
+  color: #475569;
+  line-height: 1.4;
+  margin: 0.5rem 0 1rem 0;
+  flex-grow: 1;
+}
+
+/* Button container (optional - but keeps buttons aligned) */
+.product-section > div > div {
+  gap: 0.75rem;
+}
+
+/* Buttons */
+.product-section button {
+  padding: 0.6rem 1rem;
+  border: none;
+  border-radius: 2rem;
+  font-weight: 500;
+  font-size: 0.9rem;
+  cursor: pointer;
+  transition: background-color 0.2s, transform 0.1s;
+  margin-right: 0.5rem;
+}
+
+.product-section button:active {
+  transform: scale(0.96);
+}
+
+/* Edit button */
+.product-section button:first-of-type {
+  background-color: #eef2ff;
+  color: #3b82f6;
+  border: 1px solid #cbd5e1;
+}
+
+.product-section button:first-of-type:hover {
+  background-color: #dbeafe;
+  border-color: #3b82f6;
+}
+
+/* Delete button */
+.product-section button:last-of-type {
+  background-color: #fef2f2;
+  color: #ef4444;
+  border: 1px solid #fecaca;
+}
+
+.product-section button:last-of-type:hover {
+  background-color: #fee2e2;
+  border-color: #ef4444;
+}
+
+/* Responsive adjustments */
+@media (max-width: 640px) {
+  .product-section > div {
+    grid-template-columns: 1fr;
+  }
+
+  .product-section h2 {
+    font-size: 1.8rem;
+  }
+}
